@@ -1,134 +1,125 @@
 """
-animate_b.py — Animation B: Stop × Day Travel Time Heatmap
------------------------------------------------------------
-Single responsibility: animate a heatmap that reveals one column (day) per frame.
-  • Rows   = stations in geographic order (south → north)
-  • Columns = days of February
-  • Color   = mean actual travel time (seconds); brighter = slower
-
-Run this file directly:  python animate_b.py
-It saves:  mbta_Red_animation_b.mp4
+animate_b.py
+Animation Layer B — single responsibility: consume SubwayLine computed fields
+and produce an animated stop × day travel time heatmap.
+No data fetching, no aggregation.
 """
 
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
 from matplotlib.animation import FuncAnimation
 
 from acquire import get_february_dataframe, get_stop_order, RED_LINE_STOP_LABELS
 from model import SubwayLine
 
 
-def main():
-    # ── 1. Build the model ──────────────────────────────────────────────────
-    print("Loading data …")
+def build_model() -> SubwayLine:
     df = get_february_dataframe("Red")
-    stops = get_stop_order("Red")
-
-    line = SubwayLine(
+    return SubwayLine(
         route_name="Red Line",
         route_id="Red",
         df=df,
-        stop_order=stops,
+        stop_order=get_stop_order("Red"),
     )
 
-    # The pivot table: shape = (num_stops, 28)
-    pivot = line.travel_by_stop_and_day   # computed field from model.py
-    dates = line.dates                    # list of date strings
-    stop_labels = line.stops              # ordered stop names
 
-    # ── 2. Prepare the data array ───────────────────────────────────────────
-    # Convert to a NumPy array for easy slicing
-    full_data = pivot.values.astype(float)           # shape (stops, days)
-    num_stops, num_days = full_data.shape
+def main():
+    line = build_model()
 
-    # Set vmin/vmax from the FULL dataset BEFORE the animation starts.
-    # Without this the colormap rescales every frame and the storm signal is lost.
+    pivot    = line.travel_by_stop_and_day   # rows=stop IDs, cols=date strings
+    stops    = list(pivot.index)             # GTFS IDs in geographic order
+    dates    = list(pivot.columns)           # 'YYYY-MM-DD' strings
+    n_stops  = len(stops)
+    n_days   = len(dates)
+
+    # Human-readable y-axis labels
+    stop_display = [RED_LINE_STOP_LABELS.get(s, s) for s in stops]
+
+    # Full data array — revealed column by column
+    full_data = pivot.values.astype(float)   # shape (n_stops, n_days)
+
+    # Initialize display array with NaN (blank until revealed)
+    display = np.full_like(full_data, np.nan)
+
+    # Global color scale — set once so colormap stays consistent across frames
     vmin = float(np.nanmin(full_data))
     vmax = float(np.nanmax(full_data))
 
-    # Start with a blank canvas (all NaN → shows as gray)
-    display_data = np.full_like(full_data, np.nan)
+    def short_date(d: str) -> str:
+        from datetime import datetime
+        dt = datetime.strptime(d, "%Y-%m-%d")
+        return dt.strftime("%b %-d")
 
-    # ── 3. Set up the figure ────────────────────────────────────────────────
+    # ── Figure setup ──────────────────────────────────────────────────────────
     fig, ax = plt.subplots(figsize=(13, 7))
-    fig.patch.set_facecolor("#1a1a2e")
-    ax.set_facecolor("#16213e")
+    fig.patch.set_facecolor("#0f1117")
+    ax.set_facecolor("#0f1117")
 
-    # imshow renders the 2-D array as a colored grid.
-    # We set the fixed color scale here so it never changes during the animation.
     im = ax.imshow(
-        display_data,
+        display,
         aspect="auto",
-        cmap="plasma",          # perceptually uniform; bright = high travel time
+        cmap="plasma",
         vmin=vmin,
         vmax=vmax,
-        origin="upper",         # first row at the top
+        origin="upper",
         interpolation="nearest",
     )
 
-    # Color bar
-    cbar = fig.colorbar(im, ax=ax, shrink=0.8, pad=0.02)
-    cbar.set_label("Mean travel time (seconds)", color="white")
+    # Colorbar
+    cbar = fig.colorbar(im, ax=ax, pad=0.02)
+    cbar.set_label("Mean Travel Time (seconds)", color="white", fontsize=10)
     cbar.ax.yaxis.set_tick_params(color="white")
     plt.setp(cbar.ax.yaxis.get_ticklabels(), color="white")
 
-    # Y-axis: human-readable station names
-    readable_labels = [RED_LINE_STOP_LABELS.get(s, s) for s in stop_labels]
-    ax.set_yticks(range(num_stops))
-    ax.set_yticklabels(readable_labels, color="white", fontsize=8)
+    # y-axis: human-readable station names
+    ax.set_yticks(range(n_stops))
+    ax.set_yticklabels(stop_display, fontsize=8, color="white")
 
-    # X-axis: day labels (we update these dynamically, but pre-set the range)
-    ax.set_xlim(-0.5, num_days - 0.5)
-    ax.set_xticks(range(num_days))
-    ax.set_xticklabels(
-        [d[5:] for d in dates],   # strip "2026-" → show "02-01" etc.
-        rotation=45, ha="right", color="white", fontsize=7,
-    )
-    ax.tick_params(axis="y", colors="white")
+    # x-axis: date labels every 7 days
+    tick_positions = list(range(0, n_days, 7))
+    ax.set_xticks(tick_positions)
+    ax.set_xticklabels([short_date(dates[i]) for i in tick_positions],
+                       fontsize=9, color="white")
 
-    # Blizzard marker: vertical line between Feb 22 and Feb 23 (index 21.5)
-    ax.axvline(x=21.5, color="#ff4444", linewidth=2, linestyle="--", alpha=0.8,
-               label="Blizzard start (Feb 23)")
-    ax.legend(facecolor="#1a1a2e", labelcolor="white", fontsize=9, loc="upper left")
+    ax.set_title("Red Line — Stop × Day Travel Time Heatmap, February 2026",
+                 color="white", fontsize=13, pad=12)
+    ax.set_xlabel("Date", color="#aaa", fontsize=10)
+    ax.set_ylabel("Station (Braintree → Alewife / Ashmont)", color="#aaa", fontsize=10)
+    for spine in ax.spines.values():
+        spine.set_edgecolor("#444")
 
-    title = ax.set_title("Red Line — February 2026\nTravel Time by Stop and Day",
-                         color="white", fontsize=13, pad=12)
+    # Blizzard marker
+    blizzard_col = dates.index("2026-02-23") if "2026-02-23" in dates else None
+    if blizzard_col is not None:
+        ax.axvline(blizzard_col - 0.5, color="#ff4444", linewidth=1.5,
+                   linestyle="--", alpha=0.8)
+        ax.text(blizzard_col - 0.4, -1.2, "Blizzard →",
+                color="#ff4444", fontsize=8, va="top")
 
-    ax.set_xlabel("Date (MM-DD)", color="white")
-    ax.set_ylabel("Station (south → north)", color="white")
-    ax.spines[["top", "right", "left", "bottom"]].set_edgecolor("#444")
+    date_text = ax.text(0.02, 1.02, "", transform=ax.transAxes,
+                        color="white", fontsize=10, va="bottom")
 
-    fig.tight_layout()
+    # ── Update function ───────────────────────────────────────────────────────
+    def update(frame, display, full_data, im, date_text, dates):
+        display[:, frame] = full_data[:, frame]
+        im.set_array(display)
+        date_text.set_text(f"Revealing: {short_date(dates[frame])}")
+        return im, date_text
 
-    # ── 4. Animation update function ────────────────────────────────────────
-    def update(frame, im, display, full):
-        """
-        Reveal column `frame` (i.e. day `frame`) of the heatmap.
-        We update im.set_array() in place — never create a new imshow.
-        """
-        # Copy actual data into the display array for the current column
-        display[:, frame] = full[:, frame]
-
-        # Flatten to 1-D because set_array expects a 1-D or raveled array
-        im.set_array(display.ravel())
-        return (im,)
-
-    # ── 5. Create and save the animation ───────────────────────────────────
+    # ── Build and save animation ──────────────────────────────────────────────
     anim = FuncAnimation(
         fig,
         update,
-        frames=num_days,
-        fargs=(im, display_data, full_data),
-        interval=250,
-        blit=False,
+        frames=n_days,
+        fargs=(display, full_data, im, date_text, dates),
+        interval=300,
+        blit=True,
     )
 
-    output_file = "mbta_Red_animation_b.mp4"
-    print(f"Saving {output_file} …")
-    anim.save(output_file, fps=4, dpi=120)
-    print("Done! ✓")
-    plt.close(fig)
+    out = "mbta_red_animation_b.mp4"
+    anim.save(out, fps=5, dpi=150, writer="ffmpeg")
+    print(f"Saved → {out}")
+    plt.show()
 
 
 if __name__ == "__main__":
