@@ -4,7 +4,7 @@
 
 Animation A (line plot) shows a clear spike in actual travel time beginning on
 February 23 and peaking on February 24, the two days the blizzard hit Boston.
-Mean actual trip duration jumped noticeably above the scheduled baseline — a gap
+Mean actual trip duration jumped noticeably above the scheduled baseline, a gap
 that had been nearly flat for the first three weeks of the month.  Service
 recovered within two to three days: by February 26 the actual line had returned
 close to its pre-storm level.  The scheduled line barely moves during this

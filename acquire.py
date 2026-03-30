@@ -53,7 +53,6 @@ RED_LINE_STOPS = [
     "place-asmnl",   # Ashmont
 ]
 
-# Human-readable labels for the same stops (used for axis labels in plots)
 RED_LINE_STOP_LABELS = {
     "place-brntn": "Braintree",
     "place-qamnl": "Quincy Adams",
@@ -80,7 +79,6 @@ RED_LINE_STOP_LABELS = {
 }
 
 
-# ── Main public functions ──────────────────────────────────────────────────────
 
 def get_february_dataframe(route_id: str = ROUTE_ID) -> pd.DataFrame:
     """
