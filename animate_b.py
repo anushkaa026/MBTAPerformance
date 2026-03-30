@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 from matplotlib.animation import FuncAnimation
 
-from acquire import get_february_dataframe, get_stop_order
+from acquire import get_february_dataframe, get_stop_order, RED_LINE_STOP_LABELS
 from model import SubwayLine
 
 
@@ -73,9 +73,10 @@ def main():
     cbar.ax.yaxis.set_tick_params(color="white")
     plt.setp(cbar.ax.yaxis.get_ticklabels(), color="white")
 
-    # Y-axis: station names
+    # Y-axis: human-readable station names
+    readable_labels = [RED_LINE_STOP_LABELS.get(s, s) for s in stop_labels]
     ax.set_yticks(range(num_stops))
-    ax.set_yticklabels(stop_labels, color="white", fontsize=8)
+    ax.set_yticklabels(readable_labels, color="white", fontsize=8)
 
     # X-axis: day labels (we update these dynamically, but pre-set the range)
     ax.set_xlim(-0.5, num_days - 0.5)
@@ -120,7 +121,7 @@ def main():
         frames=num_days,
         fargs=(im, display_data, full_data),
         interval=250,
-        blit=True,
+        blit=False,
     )
 
     output_file = "mbta_Red_animation_b.mp4"

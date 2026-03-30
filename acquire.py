@@ -26,34 +26,58 @@ CACHE_FILE = "february_2026_red.parquet"
 # We focus on the Red Line.
 ROUTE_ID = "Red"
 
-# Red Line stops listed south-to-north (Braintree end → Alewife),
-# then the Ashmont branch tip.  This geographic order is used by the heatmap.
-# "parent_station" values in LAMP use these exact names.
+# Red Line stops in geographic order using MBTA place codes.
+# These match the "parent_station" column in the LAMP data exactly.
 RED_LINE_STOPS = [
-    "Braintree",
-    "Quincy Adams",
-    "Quincy Center",
-    "Wollaston",
-    "North Quincy",
-    "JFK/UMass",       # trunk split point
-    "Andrew",
-    "Broadway",
-    "South Station",
-    "Downtown Crossing",
-    "Park Street",
-    "Charles/MGH",
-    "Kendall/MIT",
-    "Central",
-    "Harvard",
-    "Porter",
-    "Davis",
-    "Alewife",
-    # Ashmont branch
-    "Savin Hill",
-    "Fields Corner",
-    "Shawmut",
-    "Ashmont",
+    "place-brntn",   # Braintree
+    "place-qamnl",   # Quincy Adams
+    "place-qnctr",   # Quincy Center
+    "place-wlsta",   # Wollaston
+    "place-nqncy",   # North Quincy
+    "place-jfk",     # JFK/UMass
+    "place-andrw",   # Andrew
+    "place-brdwy",   # Broadway
+    "place-sstat",   # South Station
+    "place-dwnxg",   # Downtown Crossing
+    "place-pktrm",   # Park Street
+    "place-chmnl",   # Charles/MGH
+    "place-knncl",   # Kendall/MIT
+    "place-cntsq",   # Central
+    "place-harsq",   # Harvard
+    "place-portr",   # Porter
+    "place-davis",   # Davis
+    "place-alfcl",   # Alewife
+    "place-smmnl",   # Savin Hill
+    "place-fldcr",   # Fields Corner
+    "place-shmnl",   # Shawmut
+    "place-asmnl",   # Ashmont
 ]
+
+# Human-readable labels for the same stops (used for axis labels in plots)
+RED_LINE_STOP_LABELS = {
+    "place-brntn": "Braintree",
+    "place-qamnl": "Quincy Adams",
+    "place-qnctr": "Quincy Center",
+    "place-wlsta": "Wollaston",
+    "place-nqncy": "North Quincy",
+    "place-jfk":   "JFK/UMass",
+    "place-andrw": "Andrew",
+    "place-brdwy": "Broadway",
+    "place-sstat": "South Station",
+    "place-dwnxg": "Downtown Crossing",
+    "place-pktrm": "Park Street",
+    "place-chmnl": "Charles/MGH",
+    "place-knncl": "Kendall/MIT",
+    "place-cntsq": "Central",
+    "place-harsq": "Harvard",
+    "place-portr": "Porter",
+    "place-davis": "Davis",
+    "place-alfcl": "Alewife",
+    "place-smmnl": "Savin Hill",
+    "place-fldcr": "Fields Corner",
+    "place-shmnl": "Shawmut",
+    "place-asmnl": "Ashmont",
+}
 
 
 # ── Main public functions ──────────────────────────────────────────────────────
