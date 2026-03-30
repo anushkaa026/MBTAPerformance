@@ -136,7 +136,7 @@ def _clean(df: pd.DataFrame) -> pd.DataFrame:
     """Apply all cleaning steps and return a tidy DataFrame."""
 
     # 1. Convert service_date to a real date type so we can sort it
-    df["service_date"] = pd.to_datetime(df["service_date"]).dt.date
+    df["service_date"] = pd.to_datetime(df["service_date"], format="%Y%m%d").dt.date
 
     # 2. Deduplication — each trip_id/stop_id pair may appear many times
     #    (GTFS-RT sends repeated updates). Keep the earliest record only.
